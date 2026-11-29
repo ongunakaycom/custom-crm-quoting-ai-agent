@@ -1,0 +1,35 @@
+import type { Quote } from './types';
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+  });
+
+  const data = await response.json() as T & { error?: string };
+  if (!response.ok) {
+    throw new Error(data.error || `Request failed with status ${response.status}.`);
+  }
+  return data;
+}
+
+export function getHealth(): Promise<{ ok: boolean; mode: 'demo' | 'live-llm' }> {
+  return request('/api/health');
+}
+
+export function createQuote(requestText: string, customerId: string): Promise<{ quote: Quote }> {
+  return request('/api/quotes', {
+    method: 'POST',
+    body: JSON.stringify({ request: requestText, customerId }),
+  });
+}
+
+export function approveQuote(quoteId: string): Promise<{ quote: Quote }> {
+  return request(`/api/quotes/${encodeURIComponent(quoteId)}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ approvedBy: 'demo-reviewer' }),
+  });
+}

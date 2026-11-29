@@ -1,0 +1,23 @@
+{
+  "name": "custom-crm-quoting-ai-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A human-in-the-loop AI quoting agent with deterministic demo mode, SQLite audit logs, and a mock CRM adapter.",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c green,cyan \"npm run dev -w @custom-crm/api\" \"npm run dev -w @custom-crm/web\"",
+    "build": "npm run build -w @custom-crm/api && npm run build -w @custom-crm/web",
+    "start": "npm run start -w @custom-crm/api",
+    "test": "npm run test -w @custom-crm/api"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}
