@@ -35,82 +35,54 @@ function initials(name: string): string {
     .join('');
 }
 
+const inputClass =
+  'h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-brand focus:ring-2 focus:ring-brand/25';
+const labelClass = 'mb-1.5 block text-sm font-medium text-ink';
+
 function LoginForm({ onSubmit }: { onSubmit: (input: { emailOrUsername: string; password: string }) => void }) {
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError('');
     onSubmit({ emailOrUsername: emailOrUsername.trim(), password });
   }
 
   return (
-    <section className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="CRM Quoting Agent home">
-          <span className="brand-mark" aria-hidden="true">◇</span>
-          <span>CRM Quoting Agent</span>
-        </a>
-      </header>
-
-      <main>
-        <section className="hero">
-          <p className="eyebrow">Reviewer access · Human-in-the-loop approval</p>
-          <h1>Sign in to <span>draft quotes.</span></h1>
-          <p className="hero-copy">
-            Sign in to draft quotes, review line items, and approve CRM write-back. Every action is audited under your reviewer identity.
-          </p>
-        </section>
-
-        {error && <div className="error-banner" role="alert">{error}</div>}
-
-        <section className="panel login-panel" aria-labelledby="login-title">
-          <div className="panel-heading">
-            <span className="panel-index">00</span>
-            <div>
-              <p className="eyebrow">Reviewer access</p>
-              <h2 id="login-title">Reviewer sign in</h2>
-            </div>
-          </div>
-          <form onSubmit={handleSubmit} className="login-form">
-            <label className="field-label" htmlFor="email-or-username">Reviewer email or username</label>
-            <input
-              id="email-or-username"
-              className="field-control"
-              type="text"
-              value={emailOrUsername}
-              onChange={(event) => setEmailOrUsername(event.target.value)}
-              placeholder="reviewer@acme.co or reviewer-1"
-              required
-            />
-            <label className="field-label" htmlFor="password">Reviewer password</label>
-            <input
-              id="password"
-              className="field-control"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Enter your reviewer password"
-              required
-            />
-            <div className="form-footer">
-              <span className="field-hint">New reviewer?{' '}
-                <button type="button" className="link-button" onClick={() => {}}>Create reviewer account</button>
-              </span>
-              <button className="primary-button" type="submit">
-                Sign in to dashboard
-              </button>
-            </div>
-          </form>
-        </section>
-      </main>
-
-      <footer>
-        <span>Node.js · TypeScript · React · SQLite</span>
-      </footer>
-    </section>
+    <form onSubmit={handleSubmit} className="grid gap-4">
+      <div>
+        <label className={labelClass} htmlFor="email-or-username">Email or username</label>
+        <input
+          id="email-or-username"
+          className={inputClass}
+          type="text"
+          autoComplete="username"
+          value={emailOrUsername}
+          onChange={(event) => setEmailOrUsername(event.target.value)}
+          placeholder="reviewer@acme.co or reviewer-1"
+          required
+        />
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="password">Password</label>
+        <input
+          id="password"
+          className={inputClass}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="Enter your password"
+          required
+        />
+      </div>
+      <button
+        className="mt-2 h-10 w-full rounded-md bg-brand text-sm font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+        type="submit"
+      >
+        Sign in
+      </button>
+    </form>
   );
 }
 
@@ -118,89 +90,126 @@ function RegisterForm({ onSubmit }: { onSubmit: (input: { email: string; usernam
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError('');
     onSubmit({ email: email.trim(), username: username.trim(), password });
   }
 
   return (
-    <section className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="CRM Quoting Agent home">
-          <span className="brand-mark" aria-hidden="true">◇</span>
-          <span>CRM Quoting Agent</span>
-        </a>
-      </header>
+    <form onSubmit={handleSubmit} className="grid gap-4">
+      <div>
+        <label className={labelClass} htmlFor="email">Work email</label>
+        <input
+          id="email"
+          className={inputClass}
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="reviewer@acme.co"
+          required
+        />
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="username">Username</label>
+        <input
+          id="username"
+          className={inputClass}
+          type="text"
+          autoComplete="username"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          placeholder="reviewer-1"
+          required
+        />
+      </div>
+      <div>
+        <label className={labelClass} htmlFor="register-password">Password</label>
+        <input
+          id="register-password"
+          className={inputClass}
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="Create a strong password"
+          required
+        />
+      </div>
+      <button
+        className="mt-2 h-10 w-full rounded-md bg-brand text-sm font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+        type="submit"
+      >
+        Create account &amp; sign in
+      </button>
+    </form>
+  );
+}
 
-      <main>
-        <section className="hero">
-          <p className="eyebrow">Reviewer access · Human-in-the-loop approval</p>
-          <h1>Create your <span>reviewer account.</span></h1>
-          <p className="hero-copy">
-            Register once to draft quotes, approve line items, and sync approved quotes to the CRM under your identity.
-          </p>
-        </section>
-
-        {error && <div className="error-banner" role="alert">{error}</div>}
-
-        <section className="panel login-panel" aria-labelledby="register-title">
-          <div className="panel-heading">
-            <span className="panel-index">00</span>
-            <div>
-              <p className="eyebrow">Reviewer access</p>
-              <h2 id="register-title">Create reviewer account</h2>
-            </div>
+function AuthScreen({
+  view,
+  onViewChange,
+  error,
+  onLogin,
+  onRegister,
+}: {
+  view: View;
+  onViewChange: (view: View) => void;
+  error: string;
+  onLogin: (input: { emailOrUsername: string; password: string }) => void;
+  onRegister: (input: { email: string; username: string; password: string }) => void;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md">
+          <div className="mb-6 flex items-center justify-center gap-2.5 text-lg font-extrabold tracking-tight text-ink">
+            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-md border border-brand font-mono text-base text-brand">◇</span>
+            <span>CRM Quoting Agent</span>
           </div>
-          <form onSubmit={handleSubmit} className="login-form">
-            <label className="field-label" htmlFor="email">Work email</label>
-            <input
-              id="email"
-              className="field-control"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="reviewer@acme.co"
-              required
-            />
-            <label className="field-label" htmlFor="username">Reviewer username</label>
-            <input
-              id="username"
-              className="field-control"
-              type="text"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              placeholder="reviewer-1"
-              required
-            />
-            <label className="field-label" htmlFor="register-password">Reviewer password</label>
-            <input
-              id="register-password"
-              className="field-control"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Create a strong password"
-              required
-            />
-            <div className="form-footer">
-              <span className="field-hint">Already registered?{' '}
-                <button type="button" className="link-button" onClick={() => {}}>Sign in</button>
-              </span>
-              <button className="primary-button" type="submit">
-                Create account & sign in
+
+          <div className="rounded-xl border border-line bg-surface p-8 shadow-sm">
+            <div role="tablist" aria-label="Authentication mode" className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'login'}
+                onClick={() => onViewChange('login')}
+                className={`h-9 rounded-md text-sm font-semibold transition ${view === 'login' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'register'}
+                onClick={() => onViewChange('register')}
+                className={`h-9 rounded-md text-sm font-semibold transition ${view === 'register' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                Create Account
               </button>
             </div>
-          </form>
-        </section>
-      </main>
 
-      <footer>
-        <span>Node.js · TypeScript · React · SQLite</span>
-      </footer>
-    </section>
+            <p className="mb-5 text-sm leading-6 text-muted">
+              {view === 'login'
+                ? 'Sign in to draft quotes with the agent, review line items, and approve CRM sync.'
+                : 'Create a reviewer account to draft, review, and approve quotes before they sync to the CRM.'}
+            </p>
+
+            {error && (
+              <div role="alert" className="mb-5 rounded-md bg-danger-bg px-3 py-2.5 text-sm text-danger">
+                {error}
+              </div>
+            )}
+
+            {view === 'login' ? <LoginForm onSubmit={onLogin} /> : <RegisterForm onSubmit={onRegister} />}
+          </div>
+
+          <p className="mt-6 text-center font-mono text-xs text-muted">Node.js · TypeScript · React · SQLite</p>
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -310,57 +319,14 @@ export default function App() {
   }
 
   if (!auth) {
-    const linkAction = view === 'login' ? () => setView('register') : () => setView('login');
-    const linkLabel = view === 'login' ? 'Create reviewer account' : 'Sign in';
-
     return (
-      <section className="app-shell">
-        <header className="topbar">
-          <a className="brand" href="/" aria-label="CRM Quoting Agent home">
-            <span className="brand-mark" aria-hidden="true">◇</span>
-            <span>CRM Quoting Agent</span>
-          </a>
-        </header>
-
-        <main>
-          <section className="hero">
-            <p className="eyebrow">Reviewer access · Human-in-the-loop approval</p>
-            <h1>
-              {view === 'login' ? 'Sign in to draft quotes.' : 'Create your reviewer account.'}
-            </h1>
-            <p className="hero-copy">
-              {view === 'login'
-                ? 'Sign in to draft quotes, review line items, and approve CRM write-back. Every action is audited under your reviewer identity.'
-                : 'Register once to draft quotes, approve line items, and sync approved quotes to the CRM under your identity.'}
-            </p>
-          </section>
-
-          {error && <div className="error-banner" role="alert">{error}</div>}
-
-          <section className="panel login-panel" aria-labelledby="auth-title">
-            <div className="panel-heading">
-              <span className="panel-index">00</span>
-              <div>
-                <p className="eyebrow">Reviewer access</p>
-                <h2 id="auth-title">{view === 'login' ? 'Reviewer sign in' : 'Create reviewer account'}</h2>
-              </div>
-            </div>
-            {view === 'login' ? <LoginForm onSubmit={handleLogin} /> : <RegisterForm onSubmit={handleRegister} />}
-            <div className="form-footer">
-              <span className="field-hint">
-                {view === 'login' ? 'New reviewer?' : 'Already registered?'} {' '}
-                <button type="button" className="link-button" onClick={linkAction}>
-                  {linkLabel}
-                </button>
-              </span>
-            </div>
-          </section>
-        </main>
-
-        <footer>
-          <span>Node.js · TypeScript · React · SQLite</span>
-        </footer>
-      </section>
+      <AuthScreen
+        view={view}
+        onViewChange={setView}
+        error={error}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
+      />
     );
   }
 
@@ -376,11 +342,11 @@ export default function App() {
           <a href="https://ongunakay.com/case-studies/custom-crm-quoting-ai-agent" target="_blank" rel="noreferrer">
             Architecture case study ↗
           </a>
-          <div className="user-chip">
-            <span className="avatar">{initials(auth.user.username)}</span>
-            <span className="name" title={auth.user.username}>{auth.user.username}</span>
+          <div className="user-chip" title={auth.user.username}>
+            <span className="avatar" aria-hidden="true">{initials(auth.user.username)}</span>
+            <span className="name truncate">{auth.user.username}</span>
           </div>
-          <button className="primary-button" type="button" onClick={handleLogout}>
+          <button className="secondary-button" type="button" onClick={handleLogout}>
             Sign out
           </button>
         </div>
