@@ -199,6 +199,10 @@ function AuthScreen({
                 : 'Create a reviewer account to draft, review, and approve quotes before they sync to the CRM.'}
             </p>
 
+            <div className="quota-note">
+              <strong>3 quote drafts per day, per account.</strong> The allowance resets at midnight (Europe/Istanbul), so plan your test requests accordingly.
+            </div>
+
             {error && (
               <div role="alert" className="mb-5 rounded-md bg-danger-bg px-3 py-2.5 text-sm text-danger">
                 {error}
@@ -356,6 +360,12 @@ export default function App() {
         </a>
         <div className="topbar-meta">
           <span className="demo-pill"><span /> {mode === 'live-llm' ? 'Live LLM' : 'Demo mode'}</span>
+          <span
+            className={`usage-pill${usage && usage.remaining === 0 ? ' usage-pill-empty' : ''}`}
+            title="Daily quote allowance resets at midnight (Europe/Istanbul)"
+          >
+            {usage ? `${usage.remaining} of ${usage.limit} quote drafts left today` : 'Checking daily allowance…'}
+          </span>
           <a href="https://ongunakay.com/case-studies/custom-crm-quoting-ai-agent" target="_blank" rel="noreferrer">
             Architecture case study ↗
           </a>

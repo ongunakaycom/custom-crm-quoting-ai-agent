@@ -31,7 +31,12 @@ export async function runQuoteAgent(
       return { draft, trace };
     }
 
-    messages.push({ role: 'assistant', content: response.content, toolCalls: response.toolCalls });
+    messages.push({
+      role: 'assistant',
+      content: response.content,
+      toolCalls: response.toolCalls,
+      extraContent: response.extraContent,
+    });
 
     for (const call of response.toolCalls) {
       const result = executeTool(call.name, call.arguments);

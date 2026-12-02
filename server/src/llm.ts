@@ -59,6 +59,7 @@ interface OpenAIResponse {
   choices?: Array<{
     message?: {
       content?: string | null;
+      extra_content?: unknown;
       tool_calls?: Array<{
         id: string;
         function: { name: string; arguments: string };
@@ -81,6 +82,7 @@ function toWireMessages(messages: ChatMessage[]) {
             arguments: JSON.stringify(call.arguments),
           },
         })),
+        ...(message.extraContent !== undefined ? { extra_content: message.extraContent } : {}),
       };
     }
     if (message.role === 'tool') {
@@ -137,7 +139,7 @@ export class OpenAICompatibleClient implements LlmClient {
       return { id: call.id, name: call.function.name, arguments: args };
     });
 
-    return { content: message.content ?? null, toolCalls };
+    return { content: message.content ?? null, toolCalls, extraContent: message.extra_content };
   }
 }
 

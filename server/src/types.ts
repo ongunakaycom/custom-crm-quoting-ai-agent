@@ -57,11 +57,17 @@ export interface ChatMessage {
   name?: string;
   toolCallId?: string;
   toolCalls?: ToolCall[];
+  /**
+   * Opaque provider metadata (e.g. Gemini thought signatures) that must be
+   * echoed back with assistant messages in multi-round tool calling.
+   */
+  extraContent?: unknown;
 }
 
 export interface LlmResponse {
   content: string | null;
   toolCalls: ToolCall[];
+  extraContent?: unknown;
 }
 
 export interface LlmClient {
