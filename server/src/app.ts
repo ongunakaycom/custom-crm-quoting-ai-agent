@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
 import { findQuote } from './db/repository.js';
 import { AgentError, HttpError } from './errors.js';
+import { requireAuth } from './middleware/auth.js';
 import { approveQuote, createQuote } from './quote-service.js';
 import type { LlmClient } from './types.js';
 
@@ -66,7 +67,7 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     }
   });
 
-  app.get('/api/quotes/:id', (request, response, next) => {
+  app.get('/api/quotes/:id', requireAuth, (request, response, next) => {
     try {
       const quoteId = typeof request.params.id === 'string' ? request.params.id : String(request.params.id);
       const quote = findQuote(db, quoteId);
@@ -77,7 +78,7 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     }
   });
 
-  app.post('/api/quotes/:id/approve', approvalRateLimit, async (request, response, next) => {
+  app.post('/api/quotes/:id/approve', requireAuth, approvalRateLimit, async (request, response, next) => {
     try {
       const body = request.body && typeof request.body === 'object'
         ? request.body as Record<string, unknown>
