@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
@@ -41,6 +42,17 @@ function validateQuoteRequest(body: unknown): { request: string; customerId?: st
 export function createApp(db: DatabaseSync, llm: LlmClient) {
   const app = express();
   app.use(helmet());
+  app.use(
+    cors({
+      origin: ['https://custom-crm-quoting-frontend.netlify.app', 'http://localhost:5173'],
+      methods: ['GET', 'POST', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      exposedHeaders: [],
+      credentials: true,
+      maxAge: 86400,
+      optionsSuccessStatus: 204,
+    }),
+  );
   app.use(express.json({ limit: '32kb' }));
   app.use('/api/quotes', quoteRateLimit);
   app.use('/api/quotes/:id/approve', approvalRateLimit);

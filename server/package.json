@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@types/cors": "^2.8.19",
+    "cors": "^2.8.6",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0"
