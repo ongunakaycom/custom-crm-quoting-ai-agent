@@ -105,7 +105,7 @@ npm run dev
 
 All critical flows are verified:
 
-```text
+```bash
 npm test  # → 5 Vitest tests pass
 ```
 
@@ -114,7 +114,6 @@ Test coverage includes:
 - CRM write-back blocked until human approval; idempotent on repeat
 - Audit log: prompts, tool calls, approval, status transitions, CRM sync
 - Authoritative price/total calculation and invalid input rejection
-```
 
 ---
 
