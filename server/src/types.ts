@@ -49,6 +49,8 @@ export interface ToolCall {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
+  /** Opaque provider metadata (e.g. Gemini thought signature) to echo back. */
+  extraContent?: unknown;
 }
 
 export interface ChatMessage {

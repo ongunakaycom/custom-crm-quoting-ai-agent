@@ -63,6 +63,7 @@ interface OpenAIResponse {
       tool_calls?: Array<{
         id: string;
         function: { name: string; arguments: string };
+        extra_content?: unknown;
       }>;
     };
   }>;
@@ -81,6 +82,7 @@ function toWireMessages(messages: ChatMessage[]) {
             name: call.name,
             arguments: JSON.stringify(call.arguments),
           },
+          ...(call.extraContent !== undefined ? { extra_content: call.extraContent } : {}),
         })),
         ...(message.extraContent !== undefined ? { extra_content: message.extraContent } : {}),
       };
@@ -136,7 +138,7 @@ export class OpenAICompatibleClient implements LlmClient {
       } catch {
         throw new AgentError(`Invalid JSON arguments for tool ${call.function.name}.`);
       }
-      return { id: call.id, name: call.function.name, arguments: args };
+      return { id: call.id, name: call.function.name, arguments: args, extraContent: call.extra_content };
     });
 
     return { content: message.content ?? null, toolCalls, extraContent: message.extra_content };
