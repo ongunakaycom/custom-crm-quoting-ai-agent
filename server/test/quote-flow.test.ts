@@ -68,7 +68,10 @@ describe('quote agent flow', () => {
 
     const response = await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer demo-reviewer-token',
+      },
       body: JSON.stringify({ approvedBy: 'qa-reviewer' }),
     });
     expect(response.status).toBe(200);
@@ -79,7 +82,10 @@ describe('quote agent flow', () => {
     const after = db.prepare('SELECT COUNT(*) AS count FROM crm_records').get() as { count: number };
     expect(after.count).toBe(1);
 
-    const repeated = await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, { method: 'POST' });
+    const repeated = await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer demo-reviewer-token' },
+    });
     const repeatedQuote = (await repeated.json() as { quote: Quote }).quote;
     expect(repeatedQuote.events).toHaveLength(approved.events.length);
     const finalCount = db.prepare('SELECT COUNT(*) AS count FROM crm_records').get() as { count: number };
@@ -90,7 +96,10 @@ describe('quote agent flow', () => {
     const pending = await createDemoQuote();
     await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer demo-reviewer-token',
+      },
       body: JSON.stringify({ approvedBy: 'audit-reviewer' }),
     });
 
