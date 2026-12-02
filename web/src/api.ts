@@ -1,7 +1,9 @@
 import type { Quote } from './types';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(`${API_BASE}${url}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',

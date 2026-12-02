@@ -33,3 +33,12 @@ export interface Quote {
   items: QuoteItem[];
   events: QuoteEvent[];
 }
+
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_API_URL?: string;
+  }
+  interface ImportMeta {
+    readonly env: ImportMetaEnv;
+  }
+}

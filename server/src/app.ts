@@ -1,11 +1,25 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
 import { findQuote } from './db/repository.js';
 import { AgentError, HttpError } from './errors.js';
 import { approveQuote, createQuote } from './quote-service.js';
 import type { LlmClient } from './types.js';
+
+const quoteRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: 'Too many quote requests, please try again later.',
+});
+
+const approvalRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: 'Too many approval requests, please try again later.',
+});
 
 function validateQuoteRequest(body: unknown): { request: string; customerId?: string } {
   if (!body || typeof body !== 'object') throw new HttpError(400, 'A JSON body is required.');
@@ -24,13 +38,25 @@ function validateQuoteRequest(body: unknown): { request: string; customerId?: st
 
 export function createApp(db: DatabaseSync, llm: LlmClient) {
   const app = express();
+  app.use(helmet());
   app.use(express.json({ limit: '32kb' }));
+  app.use('/api/quotes', quoteRateLimit);
+  app.use('/api/quotes/:id/approve', approvalRateLimit);
 
-  app.get('/api/health', (_request, response) => {
-    response.json({ ok: true, mode: process.env.LLM_API_KEY ? 'live-llm' : 'demo' });
+  app.get('/api/health', async (_request, response, next) => {
+    try {
+      db.prepare('SELECT 1').get();
+      response.json({
+        ok: true,
+        mode: process.env.LLM_API_KEY ? 'live-llm' : 'demo',
+        database: 'connected',
+      });
+    } catch (error) {
+      next(new HttpError(503, 'Database unavailable.'));
+    }
   });
 
-  app.post('/api/quotes', async (request, response, next) => {
+  app.post('/api/quotes', quoteRateLimit, async (request, response, next) => {
     try {
       const input = validateQuoteRequest(request.body);
       const quote = await createQuote(db, llm, input);
@@ -42,7 +68,8 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
 
   app.get('/api/quotes/:id', (request, response, next) => {
     try {
-      const quote = findQuote(db, request.params.id);
+      const quoteId = typeof request.params.id === 'string' ? request.params.id : String(request.params.id);
+      const quote = findQuote(db, quoteId);
       if (!quote) throw new HttpError(404, 'Quote not found.');
       response.json({ quote });
     } catch (error) {
@@ -50,7 +77,7 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     }
   });
 
-  app.post('/api/quotes/:id/approve', async (request, response, next) => {
+  app.post('/api/quotes/:id/approve', approvalRateLimit, async (request, response, next) => {
     try {
       const body = request.body && typeof request.body === 'object'
         ? request.body as Record<string, unknown>
@@ -58,7 +85,8 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
       const approvedBy = typeof body.approvedBy === 'string' && body.approvedBy.trim()
         ? body.approvedBy.trim().slice(0, 80)
         : 'demo-reviewer';
-      const quote = await approveQuote(db, request.params.id, approvedBy);
+      const quoteId = typeof request.params.id === 'string' ? request.params.id : String(request.params.id);
+      const quote = await approveQuote(db, quoteId, approvedBy);
       response.json({ quote });
     } catch (error) {
       next(error);
