@@ -4,4 +4,4 @@
   publish = "web/dist"
 
 [build.environment]
-  VITE_API_URL = "https://delightful-light-production-786b47ba.up.railway.app/api"
+  VITE_API_URL = "https://delightful-light-production-786b47ba.up.railway.app"
