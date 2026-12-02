@@ -5,10 +5,11 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
-import { findQuote } from './db/repository.js';
+import { countQuotesSince, findQuote } from './db/repository.js';
 import { AgentError, HttpError } from './errors.js';
 import { authRoutes } from './auth/routes.js';
 import { getAuthUser, requireAuth } from './middleware/auth.js';
+import { requireDailyQuoteQuota, DAILY_QUOTE_LIMIT, istanbulDayStartIso, istanbulNextDayStartIso } from './middleware/quota.js';
 import { approveQuote, createQuote } from './quote-service.js';
 import type { LlmClient } from './types.js';
 
@@ -72,10 +73,22 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
 
   app.use('/api/auth', authRoutes(db));
 
-  app.post('/api/quotes', quoteRateLimit, async (request, response, next) => {
+  app.get('/api/usage', requireAuth(db), (request, response) => {
+    const user = getAuthUser(request);
+    if (!user) throw new HttpError(401, 'Unauthorized: Missing or invalid token.');
+    const used = countQuotesSince(db, user.id, istanbulDayStartIso());
+    response.json({
+      used,
+      limit: DAILY_QUOTE_LIMIT,
+      remaining: Math.max(0, DAILY_QUOTE_LIMIT - used),
+      resetsAt: istanbulNextDayStartIso(),
+    });
+  });
+
+  app.post('/api/quotes', requireAuth(db), requireDailyQuoteQuota(db), quoteRateLimit, async (request, response, next) => {
     try {
       const input = validateQuoteRequest(request.body);
-      const quote = await createQuote(db, llm, input);
+      const quote = await createQuote(db, llm, input, getAuthUser(request)?.id);
       response.status(201).json({ quote });
     } catch (error) {
       next(error);

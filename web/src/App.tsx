@@ -4,6 +4,7 @@ import {
   createQuote,
   getHealth,
   getMe,
+  getUsage,
   login,
   logout,
   register,
@@ -11,6 +12,7 @@ import {
   clearAuthToken,
   getAuthToken,
   type AuthUser,
+  type QuoteUsage,
 } from './api';
 import { QuoteForm } from './components/QuoteForm';
 import { QuotePreview } from './components/QuotePreview';
@@ -221,6 +223,15 @@ export default function App() {
   const [mode, setMode] = useState<'demo' | 'live-llm'>('demo');
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
+  const [usage, setUsage] = useState<QuoteUsage | null>(null);
+
+  function refreshUsage() {
+    if (!getAuthToken()) {
+      setUsage(null);
+      return;
+    }
+    getUsage().then(setUsage).catch(() => setUsage(null));
+  }
 
   useEffect(() => {
     getHealth().then((health) => setMode(health.mode)).catch(() => setMode('demo'));
@@ -234,6 +245,11 @@ export default function App() {
         });
     }
   }, []);
+
+  useEffect(() => {
+    if (auth) refreshUsage();
+    else setUsage(null);
+  }, [auth]);
 
   function handleLogin(input: { emailOrUsername: string; password: string }) {
     setError('');
@@ -297,6 +313,7 @@ export default function App() {
       setError(message);
     } finally {
       setLoading(false);
+      refreshUsage();
     }
   }
 
@@ -367,7 +384,7 @@ export default function App() {
         {error && <div className="error-banner" role="alert">{error}</div>}
 
         <div className="workspace">
-          <QuoteForm loading={loading} onSubmit={handleCreateQuote} />
+          <QuoteForm loading={loading} usage={usage} onSubmit={handleCreateQuote} />
           <div className="result-column">
             <QuotePreview quote={quote} approving={approving} onApprove={handleApprove} />
             <TracePanel events={quote?.events || []} />

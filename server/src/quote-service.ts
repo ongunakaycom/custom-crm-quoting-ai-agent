@@ -20,6 +20,7 @@ export async function createQuote(
   db: DatabaseSync,
   llm: LlmClient,
   input: CreateQuoteInput,
+  userId?: string,
 ): Promise<Quote> {
   const customer = resolveCustomer(input.customerId, input.request);
   const { draft, trace } = await runQuoteAgent(input.request, customer.customerId, llm);
@@ -33,10 +34,11 @@ export async function createQuote(
       request: input.request,
       customerId: customer.customerId,
       customerName: customer.name,
+      userId,
       draft,
       createdAt,
     });
-    recordEvent(db, id, 'quote.created', { customerId: customer.customerId }, createdAt);
+    recordEvent(db, id, 'quote.created', { customerId: customer.customerId, createdBy: userId }, createdAt);
     trace.forEach((event) => recordEvent(db, id, event.type, event.payload, createdAt));
     recordEvent(db, id, 'quote.pending_approval', { status: 'PENDING_APPROVAL' }, createdAt);
     db.exec('COMMIT');

@@ -98,7 +98,7 @@ describe('auth', () => {
 
     const quoteResponse = await fetch(`${baseUrl}/api/quotes`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         customerId: 'acme',
         request: 'Quote 10 seats for Acme.',

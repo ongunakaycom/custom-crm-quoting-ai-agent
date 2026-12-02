@@ -87,6 +87,17 @@ export async function getMe(): Promise<AuthUser> {
   return data.user;
 }
 
+export interface QuoteUsage {
+  used: number;
+  limit: number;
+  remaining: number;
+  resetsAt: string;
+}
+
+export function getUsage(): Promise<QuoteUsage> {
+  return request('/api/usage');
+}
+
 export function createQuote(requestText: string, customerId: string): Promise<{ quote: Quote }> {
   return request('/api/quotes', {
     method: 'POST',

@@ -38,6 +38,7 @@ export interface NewQuote {
   request: string;
   customerId: string;
   customerName: string;
+  userId?: string;
   draft: {
     currency: string;
     items: DraftLineItem[];
@@ -51,14 +52,15 @@ export interface NewQuote {
 export function insertQuote(db: DatabaseSync, quote: NewQuote): void {
   db.prepare(`
     INSERT INTO quotes (
-      id, request, customer_id, customer_name, status, currency,
+      id, request, customer_id, customer_name, user_id, status, currency,
       subtotal_cents, discount_cents, total_cents, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, 'PENDING_APPROVAL', ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, 'PENDING_APPROVAL', ?, ?, ?, ?, ?, ?)
   `).run(
     quote.id,
     quote.request,
     quote.customerId,
     quote.customerName,
+    quote.userId ?? null,
     quote.draft.currency,
     quote.draft.subtotalCents,
     quote.draft.discountCents,
@@ -135,6 +137,13 @@ export function findQuote(db: DatabaseSync, quoteId: string): Quote | null {
       createdAt: event.created_at,
     })),
   };
+}
+
+export function countQuotesSince(db: DatabaseSync, userId: string, sinceIso: string): number {
+  const row = db.prepare(
+    'SELECT COUNT(*) AS count FROM quotes WHERE user_id = ? AND created_at >= ?',
+  ).get(userId, sinceIso) as { count: number };
+  return row.count;
 }
 
 export function updateQuoteStatus(

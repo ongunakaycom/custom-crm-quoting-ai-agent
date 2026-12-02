@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS quotes (
   request TEXT NOT NULL,
   customer_id TEXT NOT NULL,
   customer_name TEXT NOT NULL,
+  user_id TEXT,
   status TEXT NOT NULL CHECK (status IN ('PENDING_APPROVAL', 'APPROVED', 'SYNCED')),
   currency TEXT NOT NULL,
   subtotal_cents INTEGER NOT NULL,

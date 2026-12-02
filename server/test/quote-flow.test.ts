@@ -28,10 +28,33 @@ afterEach(async () => {
   db.close();
 });
 
-async function createDemoQuote(): Promise<Quote> {
-  const response = await fetch(`${baseUrl}/api/quotes`, {
+async function tokenFor(username: string, email: string, password: string): Promise<string> {
+  const register = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, username, password }),
+  });
+  if (register.status === 201) {
+    return (await register.json() as { token: string }).token;
+  }
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emailOrUsername: username, password }),
+  });
+  expect(login.status).toBe(200);
+  return (await login.json() as { token: string }).token;
+}
+
+async function reviewerToken(): Promise<string> {
+  return tokenFor('reviewer', 'reviewer@demo.test', 'reviewer-secret-1234');
+}
+
+async function createDemoQuote(): Promise<Quote> {
+  const token = await tokenFor('creator', 'creator@demo.test', 'creator-secret-1234');
+  const response = await fetch(`${baseUrl}/api/quotes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
       customerId: 'acme',
       request: 'Quote 20 Pro seats and onboarding for Acme.',
@@ -40,29 +63,6 @@ async function createDemoQuote(): Promise<Quote> {
   expect(response.status).toBe(201);
   const data = await response.json() as { quote: Quote };
   return data.quote;
-}
-
-async function reviewerToken(): Promise<string> {
-  const register = await fetch(`${baseUrl}/api/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: 'reviewer@demo.test',
-      username: 'reviewer',
-      password: 'reviewer-secret-1234',
-    }),
-  });
-  if (register.status === 409) {
-    const login = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ emailOrUsername: 'reviewer', password: 'reviewer-secret-1234' }),
-    });
-    expect(login.status).toBe(200);
-    return (await login.json() as { token: string }).token;
-  }
-  expect(register.status).toBe(201);
-  return (await register.json() as { token: string }).token;
 }
 
 describe('quote agent flow', () => {
