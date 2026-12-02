@@ -6,6 +6,23 @@ A full-stack reference MVP demonstrating secure AI-mediated quoting workflow wit
 
 > **⚡️ Demo Mode:** Works immediately without API keys. AI never approves or writes to CRM — human reviewer does.
 
+<p align="center">
+  <a href="https://github.com/ongunakaycom/custom-crm-quoting-ai-agent/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/ongunakaycom/custom-crm-quoting-ai-agent/ci.yml?branch=main&label=CI" alt="CI" />
+  </a>
+  <a href="https://github.com/ongunakaycom/custom-crm-quoting-ai-agent/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/ongunakaycom/custom-crm-quoting-ai-agent/ci.yml?branch=main&label=Tests" alt="Tests" />
+  </a>
+  <a href="https://github.com/ongunakaycom/custom-crm-quoting-ai-agent/blob/main/LICENSE">
+    <img src="https://img.shields.io/github/license/ongunakaycom/custom-crm-quoting-ai-agent" alt="License" />
+  </a>
+  <img src="https://img.shields.io/badge/Node.js-24-green" alt="Node.js 24" />
+  <img src="https://img.shields.io/badge/TypeScript-Strict-blue" alt="TypeScript Strict" />
+  <img src="https://img.shields.io/badge/Demo%20Mode-Enabled-brightgreen" alt="Demo Mode" />
+  <img src="https://img.shields.io/badge/Netlify-Frontend-00c7b7" alt="Netlify Frontend" />
+  <img src="https://img.shields.io/badge/Railway-Backend-2e0854" alt="Railway Backend" />
+</p>
+
 ---
 
 ## ✨ Core Features (Portfolio Highlights)
@@ -54,12 +71,15 @@ flowchart LR
 - **Backend API:** [https://delightful-light-production-786b47ba.up.railway.app](https://delightful-light-production-786b47ba.up.railway.app)
 
 ### Deployment Architecture
+
 The project is deployed as a split-stack architecture:
+
 1. **Frontend:** Vite React app statically hosted on **Netlify**, configured with `VITE_API_URL` pointing to the live backend.
 2. **Backend:** Express/Node.js service hosted on **Railway**, persisting data in a managed SQLite volume.
 3. **Connectivity:** Frontend uses HTTPS to communicate with the Railway API, protected by Express security headers and rate limiting.
 
 ### Combined Diagram
+
 ```text
 ┌─────────────┐     HTTPS      ┌─────────────────────┐
 │  Netlify    │ ─────────────▶ │  Railway (API)    │
@@ -68,13 +88,14 @@ The project is deployed as a split-stack architecture:
           │                          │
           │  POST /api/quotes      │
           ▼                          │
-   Human Approval Gate          │
+     Human Approval Gate          │
           │                          │
           └──────────────▶          │
                               Mock CRM Sync
 ```
 
 ### Alternative: Local Development
+
 ```bash
 # Start both servers concurrently
 npm run dev
@@ -110,6 +131,7 @@ npm test  # → 5 Vitest tests pass
 ```
 
 Test coverage includes:
+
 - Deterministic multi-round tool calling → `PENDING_APPROVAL` draft creation
 - CRM write-back blocked until human approval; idempotent on repeat
 - Audit log: prompts, tool calls, approval, status transitions, CRM sync
