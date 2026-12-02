@@ -1,11 +1,5 @@
 # Custom CRM Quoting AI Agent
 
-**Portfolio Project · Human-in-the-Loop AI Quoting MVP**
-
-A full-stack reference MVP demonstrating secure AI-mediated quoting workflow with server-authoritative pricing, mandatory human approval gates, and audit-logged CRM sync. Built with Node.js 24, TypeScript, Express, React 19, Vite, and SQLite.
-
-> **⚡️ Demo Mode:** Works immediately without API keys. AI never approves or writes to CRM — human reviewer does.
-
 <p align="center">
   <a href="https://github.com/ongunakaycom/custom-crm-quoting-ai-agent/actions/workflows/ci.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/ongunakaycom/custom-crm-quoting-ai-agent/ci.yml?branch=main&label=CI" alt="CI" />
@@ -18,10 +12,16 @@ A full-stack reference MVP demonstrating secure AI-mediated quoting workflow wit
   </a>
   <img src="https://img.shields.io/badge/Node.js-24-green" alt="Node.js 24" />
   <img src="https://img.shields.io/badge/TypeScript-Strict-blue" alt="TypeScript Strict" />
-  <img src="https://img.shields.io/badge/Demo%20Mode-Enabled-brightgreen" alt="Demo Mode" />
+  <img src="https://img.shields.io/badge/Auth-Enabled-brightgreen" alt="Auth Enabled" />
   <img src="https://img.shields.io/badge/Netlify-Frontend-00c7b7" alt="Netlify Frontend" />
   <img src="https://img.shields.io/badge/Railway-Backend-2e0854" alt="Railway Backend" />
 </p>
+
+**Portfolio Project · Human-in-the-Loop AI Quoting MVP**
+
+A full-stack reference MVP demonstrating secure AI-mediated quoting workflow with server-authoritative pricing, mandatory human approval gates, audit-logged CRM sync, and secure user registration/authentication. Built with Node.js 24, TypeScript, Express, React 19, Vite, and SQLite.
+
+> **⚡️ Secure Access:** Protected by database-backed multi-user authentication. AI never approves or writes to CRM — authenticated human reviewer does.
 
 ---
 
@@ -33,7 +33,7 @@ A full-stack reference MVP demonstrating secure AI-mediated quoting workflow wit
 | **Server-Authoritative Pricing** | Prices and totals calculated server-side from authoritative catalog; LLM cannot supply untrusted prices. |
 | **Full Audit Trail** | Every prompt, tool call, approval, and status transition persisted in `quote_events` SQLite table for compliance and observability. |
 | **Idempotent CRM Sync** | CRM write-back only after explicit approval; repeated requests are safe and never create duplicate records. |
-| **Deterministic Demo Mode** | Reproducible in CI, interviews, and local demos without spending tokens or external API keys. |
+| **Multi-User Authentication** | Database-backed scrypt password hashing, session tokens, registration, login, and protected dashboard access. |
 | **Modern Tech Stack** | Node.js 24 + TypeScript + Express + React 19 + Vite + `node:sqlite` — no native dependencies, zero configuration. |
 
 ---
@@ -113,11 +113,11 @@ npm run dev
 # Install
 npm install
 
-# Run in demo mode (no API key needed)
+# Run locally
 npm run dev
 
 # Open browser to http://localhost:5173
-# Try: "Quote 20 Pro seats and onboarding for Acme."
+# Register an account or sign in, then try: "Quote 20 Pro seats and onboarding for Acme."
 ```
 
 ---
@@ -127,11 +127,11 @@ npm run dev
 All critical flows are verified:
 
 ```bash
-npm test  # → 5 Vitest tests pass
+npm test  # → 12 Vitest tests pass across auth and quote-flow
 ```
 
 Test coverage includes:
-
+- User registration, login, session validation, and revocation
 - Deterministic multi-round tool calling → `PENDING_APPROVAL` draft creation
 - CRM write-back blocked until human approval; idempotent on repeat
 - Audit log: prompts, tool calls, approval, status transitions, CRM sync
@@ -162,7 +162,3 @@ MIT © 2026 Ongun Akay
 - **GitHub:** [https://github.com/ongunakaycom/custom-crm-quoting-ai-agent](https://github.com/ongunakaycom/custom-crm-quoting-ai-agent)
 - **Case Study:** [https://ongunakay.com/case-studies/custom-crm-quoting-ai-agent](https://ongunakay.com/case-studies/custom-crm-quoting-ai-agent)
 - **Built with:** Node.js, TypeScript, React, Express, SQLite, Vite
-
----
-
-
