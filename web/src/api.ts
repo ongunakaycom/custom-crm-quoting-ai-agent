@@ -1,12 +1,16 @@
 import type { Quote } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
-const REVIEWER_TOKEN = import.meta.env.VITE_REVIEWER_TOKEN || 'demo-reviewer-token';
+let reviewerToken = import.meta.env.VITE_REVIEWER_TOKEN || 'demo-reviewer-token';
+
+export function setReviewerToken(token: string) {
+  reviewerToken = token;
+}
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const headers = {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${REVIEWER_TOKEN}`,
+    'Authorization': `Bearer ${reviewerToken}`,
     ...options?.headers,
   };
   const response = await fetch(`${API_BASE}${url}`, {
