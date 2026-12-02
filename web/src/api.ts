@@ -1,16 +1,46 @@
 import type { Quote } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
-let reviewerToken = import.meta.env.VITE_REVIEWER_TOKEN || 'demo-reviewer-token';
+const AUTH_TOKEN_KEY = 'crm_quote_auth_token';
 
-export function setReviewerToken(token: string) {
-  reviewerToken = token;
+export function setAuthToken(token: string) {
+  localStorage.setItem(AUTH_TOKEN_KEY, token);
+}
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function clearAuthToken() {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+}
+
+interface RegisterInput {
+  email: string;
+  username: string;
+  password: string;
+}
+
+interface LoginInput {
+  emailOrUsername: string;
+  password: string;
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+}
+
+interface TokenResponse {
+  token: string;
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken();
   const headers = {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${reviewerToken}`,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options?.headers,
   };
   const response = await fetch(`${API_BASE}${url}`, {
@@ -29,6 +59,33 @@ export function getHealth(): Promise<{ ok: boolean; mode: 'demo' | 'live-llm' }>
   return request('/api/health');
 }
 
+export async function register(input: RegisterInput): Promise<TokenResponse> {
+  return request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function login(input: LoginInput): Promise<TokenResponse> {
+  return request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await request('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // Best-effort server revocation; always clear local state.
+  }
+  clearAuthToken();
+}
+
+export function getMe(): Promise<AuthUser> {
+  return request('/api/auth/me');
+}
+
 export function createQuote(requestText: string, customerId: string): Promise<{ quote: Quote }> {
   return request('/api/quotes', {
     method: 'POST',
@@ -36,9 +93,12 @@ export function createQuote(requestText: string, customerId: string): Promise<{ 
   });
 }
 
-export function approveQuote(quoteId: string): Promise<{ quote: Quote }> {
+export function approveQuote(
+  quoteId: string,
+  approvedBy: string,
+): Promise<{ quote: Quote }> {
   return request(`/api/quotes/${encodeURIComponent(quoteId)}/approve`, {
     method: 'POST',
-    body: JSON.stringify({ approvedBy: 'demo-reviewer' }),
+    body: JSON.stringify({ approvedBy }),
   });
 }

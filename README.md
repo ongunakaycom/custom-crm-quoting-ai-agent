@@ -165,6 +165,4 @@ MIT © 2026 Ongun Akay
 
 ---
 
-### ⚠️ Production Notes (For Interview Discussion)
 
-> This MVP intentionally omits authentication, billing, email delivery, and a production CRM adapter. For production: add reviewer identity/authz, transactional outbox delivery, secret management, rate limiting, retention policy, and a real CRM integration. The human-in-the-loop pattern and server-authoritative pricing are the core safety primitives you can extend directly.

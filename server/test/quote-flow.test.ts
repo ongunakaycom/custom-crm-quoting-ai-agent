@@ -42,6 +42,29 @@ async function createDemoQuote(): Promise<Quote> {
   return data.quote;
 }
 
+async function reviewerToken(): Promise<string> {
+  const register = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'reviewer@demo.test',
+      username: 'reviewer',
+      password: 'reviewer-secret-1234',
+    }),
+  });
+  if (register.status === 409) {
+    const login = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emailOrUsername: 'reviewer', password: 'reviewer-secret-1234' }),
+    });
+    expect(login.status).toBe(200);
+    return (await login.json() as { token: string }).token;
+  }
+  expect(register.status).toBe(201);
+  return (await register.json() as { token: string }).token;
+}
+
 describe('quote agent flow', () => {
   it('uses deterministic multi-round tool calling and creates a pending draft', async () => {
     const quote = await createDemoQuote();
@@ -66,11 +89,12 @@ describe('quote agent flow', () => {
     const before = db.prepare('SELECT COUNT(*) AS count FROM crm_records').get() as { count: number };
     expect(before.count).toBe(0);
 
+    const token = await reviewerToken();
     const response = await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer demo-reviewer-token',
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ approvedBy: 'qa-reviewer' }),
     });
@@ -84,7 +108,7 @@ describe('quote agent flow', () => {
 
     const repeated = await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer demo-reviewer-token' },
+      headers: { Authorization: `Bearer ${await reviewerToken()}` },
     });
     const repeatedQuote = (await repeated.json() as { quote: Quote }).quote;
     expect(repeatedQuote.events).toHaveLength(approved.events.length);
@@ -94,11 +118,12 @@ describe('quote agent flow', () => {
 
   it('records prompts, tool calls, approval, status transitions, and CRM sync', async () => {
     const pending = await createDemoQuote();
+    const token = await reviewerToken();
     await fetch(`${baseUrl}/api/quotes/${pending.id}/approve`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer demo-reviewer-token',
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ approvedBy: 'audit-reviewer' }),
     });

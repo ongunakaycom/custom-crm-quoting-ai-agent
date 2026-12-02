@@ -6,7 +6,8 @@ import rateLimit from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
 import { findQuote } from './db/repository.js';
 import { AgentError, HttpError } from './errors.js';
-import { requireAuth } from './middleware/auth.js';
+import { authRoutes } from './auth/routes.js';
+import { getAuthUser, requireAuth } from './middleware/auth.js';
 import { approveQuote, createQuote } from './quote-service.js';
 import type { LlmClient } from './types.js';
 
@@ -57,6 +58,8 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     }
   });
 
+  app.use('/api/auth', authRoutes(db));
+
   app.post('/api/quotes', quoteRateLimit, async (request, response, next) => {
     try {
       const input = validateQuoteRequest(request.body);
@@ -67,7 +70,7 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     }
   });
 
-  app.get('/api/quotes/:id', requireAuth, (request, response, next) => {
+  app.get('/api/quotes/:id', requireAuth(db), (request, response, next) => {
     try {
       const quoteId = typeof request.params.id === 'string' ? request.params.id : String(request.params.id);
       const quote = findQuote(db, quoteId);
@@ -78,14 +81,14 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     }
   });
 
-  app.post('/api/quotes/:id/approve', requireAuth, approvalRateLimit, async (request, response, next) => {
+  app.post('/api/quotes/:id/approve', requireAuth(db), approvalRateLimit, async (request, response, next) => {
     try {
       const body = request.body && typeof request.body === 'object'
         ? request.body as Record<string, unknown>
         : {};
       const approvedBy = typeof body.approvedBy === 'string' && body.approvedBy.trim()
         ? body.approvedBy.trim().slice(0, 80)
-        : 'demo-reviewer';
+        : (getAuthUser(request)?.username ?? 'demo-reviewer');
       const quoteId = typeof request.params.id === 'string' ? request.params.id : String(request.params.id);
       const quote = await approveQuote(db, quoteId, approvedBy);
       response.json({ quote });

@@ -44,4 +44,23 @@ CREATE TABLE IF NOT EXISTS crm_records (
 
 CREATE INDEX IF NOT EXISTS quote_events_quote_id_idx ON quote_events(quote_id);
 CREATE INDEX IF NOT EXISTS quote_items_quote_id_idx ON quote_items(quote_id);
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS sessions_token_idx ON sessions(token);
 `;
