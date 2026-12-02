@@ -82,8 +82,9 @@ export async function logout(): Promise<void> {
   clearAuthToken();
 }
 
-export function getMe(): Promise<AuthUser> {
-  return request('/api/auth/me');
+export async function getMe(): Promise<AuthUser> {
+  const data = await request<{ user: AuthUser }>('/api/auth/me');
+  return data.user;
 }
 
 export function createQuote(requestText: string, customerId: string): Promise<{ quote: Quote }> {
