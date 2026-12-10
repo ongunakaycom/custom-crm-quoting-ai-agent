@@ -13,18 +13,6 @@ import { requireDailyQuoteQuota, DAILY_QUOTE_LIMIT, istanbulDayStartIso, istanbu
 import { approveQuote, createQuote } from './quote-service.js';
 import type { LlmClient } from './types.js';
 
-const quoteRateLimit = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: 'Too many quote requests, please try again later.',
-});
-
-const approvalRateLimit = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
-  message: 'Too many approval requests, please try again later.',
-});
-
 function validateQuoteRequest(body: unknown): { request: string; customerId?: string } {
   if (!body || typeof body !== 'object') throw new HttpError(400, 'A JSON body is required.');
   const input = body as Record<string, unknown>;
@@ -42,6 +30,32 @@ function validateQuoteRequest(body: unknown): { request: string; customerId?: st
 
 export function createApp(db: DatabaseSync, llm: LlmClient) {
   const app = express();
+  // Railway terminates TLS at its proxy; trust the first proxy hop so
+  // express-rate-limit sees the real client IP instead of the proxy.
+  app.set('trust proxy', 1);
+
+  // Created per app instance so rate-limit state is not shared between
+  // independent app instances (important for tests and multi-tenant embeds).
+  const quoteRateLimit = rateLimit({
+    windowMs: 60 * 1000,
+    max: 30,
+    message: 'Too many quote requests, please try again later.',
+  });
+  const approvalRateLimit = rateLimit({
+    windowMs: 60 * 1000,
+    max: 20,
+    message: 'Too many approval requests, please try again later.',
+  });
+  const registrationRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: 'Too many account or verification requests. Please try again later.',
+  });
+  const loginRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    message: 'Too many sign-in attempts. Please try again later.',
+  });
   app.use(helmet());
   app.use(
     cors({
@@ -57,6 +71,10 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
   app.use(express.json({ limit: '32kb' }));
   app.use('/api/quotes', quoteRateLimit);
   app.use('/api/quotes/:id/approve', approvalRateLimit);
+  app.use('/api/auth/register', registrationRateLimit);
+  app.use('/api/auth/resend-verification', registrationRateLimit);
+  app.use('/api/auth/verify-email', loginRateLimit);
+  app.use('/api/auth/login', loginRateLimit);
 
   app.get('/api/health', async (_request, response, next) => {
     try {
@@ -135,7 +153,10 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
 
   app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
     if (error instanceof HttpError) {
-      response.status(error.status).json({ error: error.message });
+      response.status(error.status).json({
+        error: error.message,
+        ...(error.code ? { code: error.code } : {}),
+      });
       return;
     }
     if (error instanceof AgentError) {

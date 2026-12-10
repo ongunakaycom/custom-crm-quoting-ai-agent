@@ -26,6 +26,14 @@ export function generateSessionToken(): string {
   return randomBytes(32).toString('hex');
 }
 
+export function generateVerificationToken(): string {
+  return randomBytes(32).toString('hex');
+}
+
+export function expiresInHours(hours: number): string {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+}
+
 export function signPayload(payload: string, secret: string): string {
   return createHmac('sha256', secret).update(payload).digest('hex');
 }

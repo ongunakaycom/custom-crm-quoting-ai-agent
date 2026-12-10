@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ApiError,
   approveQuote,
   createQuote,
   getHealth,
@@ -8,26 +9,34 @@ import {
   login,
   logout,
   register,
+  resendVerification,
   setAuthToken,
   clearAuthToken,
   getAuthToken,
+  verifyEmail,
   type AuthUser,
   type QuoteUsage,
 } from './api';
+import { AuthScreen, PendingVerification, VerificationResult, type AuthView } from './components/AuthPanel';
+import { LandingPage } from './components/LandingPage';
 import { QuoteForm } from './components/QuoteForm';
 import { QuotePreview } from './components/QuotePreview';
 import { TracePanel } from './components/TracePanel';
 import type { Quote } from './types';
 import './styles.css';
 
-type View = 'login' | 'register';
-
 interface AuthState {
   token: string;
   user: AuthUser;
 }
 
-const DEFAULT_VIEW: View = 'login';
+interface PendingState {
+  email: string;
+  emailDelivered?: boolean;
+  devVerificationUrl?: string;
+}
+
+const DEFAULT_VIEW: AuthView = 'login';
 
 function initials(name: string): string {
   return name
@@ -37,186 +46,8 @@ function initials(name: string): string {
     .join('');
 }
 
-const inputClass =
-  'h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-brand focus:ring-2 focus:ring-brand/25';
-const labelClass = 'mb-1.5 block text-sm font-medium text-ink';
-
-function LoginForm({ onSubmit }: { onSubmit: (input: { emailOrUsername: string; password: string }) => void }) {
-  const [emailOrUsername, setEmailOrUsername] = useState('');
-  const [password, setPassword] = useState('');
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSubmit({ emailOrUsername: emailOrUsername.trim(), password });
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
-      <div>
-        <label className={labelClass} htmlFor="email-or-username">Email or username</label>
-        <input
-          id="email-or-username"
-          className={inputClass}
-          type="text"
-          autoComplete="username"
-          value={emailOrUsername}
-          onChange={(event) => setEmailOrUsername(event.target.value)}
-          placeholder="reviewer@acme.co or reviewer-1"
-          required
-        />
-      </div>
-      <div>
-        <label className={labelClass} htmlFor="password">Password</label>
-        <input
-          id="password"
-          className={inputClass}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="Enter your password"
-          required
-        />
-      </div>
-      <button
-        className="mt-2 h-10 w-full rounded-md bg-brand text-sm font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-        type="submit"
-      >
-        Sign in
-      </button>
-    </form>
-  );
-}
-
-function RegisterForm({ onSubmit }: { onSubmit: (input: { email: string; username: string; password: string }) => void }) {
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSubmit({ email: email.trim(), username: username.trim(), password });
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
-      <div>
-        <label className={labelClass} htmlFor="email">Work email</label>
-        <input
-          id="email"
-          className={inputClass}
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="reviewer@acme.co"
-          required
-        />
-      </div>
-      <div>
-        <label className={labelClass} htmlFor="username">Username</label>
-        <input
-          id="username"
-          className={inputClass}
-          type="text"
-          autoComplete="username"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          placeholder="reviewer-1"
-          required
-        />
-      </div>
-      <div>
-        <label className={labelClass} htmlFor="register-password">Password</label>
-        <input
-          id="register-password"
-          className={inputClass}
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="Create a strong password"
-          required
-        />
-      </div>
-      <button
-        className="mt-2 h-10 w-full rounded-md bg-brand text-sm font-bold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-        type="submit"
-      >
-        Create account &amp; sign in
-      </button>
-    </form>
-  );
-}
-
-function AuthScreen({
-  view,
-  onViewChange,
-  error,
-  onLogin,
-  onRegister,
-}: {
-  view: View;
-  onViewChange: (view: View) => void;
-  error: string;
-  onLogin: (input: { emailOrUsername: string; password: string }) => void;
-  onRegister: (input: { email: string; username: string; password: string }) => void;
-}) {
-  return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md">
-          <div className="mb-6 flex items-center justify-center gap-2.5 text-lg font-extrabold tracking-tight text-ink">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-md border border-brand font-mono text-base text-brand">◇</span>
-            <span>CRM Quoting Agent</span>
-          </div>
-
-          <div className="rounded-xl border border-line bg-surface p-8 shadow-sm">
-            <div role="tablist" aria-label="Authentication mode" className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === 'login'}
-                onClick={() => onViewChange('login')}
-                className={`h-9 rounded-md text-sm font-semibold transition ${view === 'login' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === 'register'}
-                onClick={() => onViewChange('register')}
-                className={`h-9 rounded-md text-sm font-semibold transition ${view === 'register' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-              >
-                Create Account
-              </button>
-            </div>
-
-            <p className="mb-5 text-sm leading-6 text-muted">
-              {view === 'login'
-                ? 'Sign in to draft quotes with the agent, review line items, and approve CRM sync.'
-                : 'Create a reviewer account to draft, review, and approve quotes before they sync to the CRM.'}
-            </p>
-
-            <div className="quota-note">
-              <strong>3 quote drafts per day, per account.</strong> The allowance resets at midnight (Europe/Istanbul), so plan your test requests accordingly.
-            </div>
-
-            {error && (
-              <div role="alert" className="mb-5 rounded-md bg-danger-bg px-3 py-2.5 text-sm text-danger">
-                {error}
-              </div>
-            )}
-
-            {view === 'login' ? <LoginForm onSubmit={onLogin} /> : <RegisterForm onSubmit={onRegister} />}
-          </div>
-
-          <p className="mt-6 text-center font-mono text-xs text-muted">Node.js · TypeScript · React · SQLite</p>
-        </div>
-      </main>
-    </div>
-  );
+function errorMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error ? cause.message : fallback;
 }
 
 export default function App() {
@@ -226,8 +57,14 @@ export default function App() {
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'demo' | 'live-llm'>('demo');
   const [auth, setAuth] = useState<AuthState | null>(null);
-  const [view, setView] = useState<View>(DEFAULT_VIEW);
+  const [view, setView] = useState<AuthView>(DEFAULT_VIEW);
   const [usage, setUsage] = useState<QuoteUsage | null>(null);
+  const [screen, setScreen] = useState<'landing' | 'auth'>('landing');
+  const [pending, setPending] = useState<PendingState | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
+  const [verification, setVerification] = useState<{ status: 'verifying' | 'error'; message?: string } | null>(null);
+  const initialized = useRef(false);
 
   function refreshUsage() {
     if (!getAuthToken()) {
@@ -238,7 +75,32 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+
     getHealth().then((health) => setMode(health.mode)).catch(() => setMode('demo'));
+
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('verify');
+    if (verifyToken) {
+      // Strip the token immediately so a StrictMode re-run cannot replay it.
+      window.history.replaceState({}, '', window.location.pathname);
+      setVerification({ status: 'verifying' });
+
+      verifyEmail(verifyToken)
+        .then(({ token }) => {
+          setAuthToken(token);
+          return getMe().then((user) => setAuth({ token, user }));
+        })
+        .then(() => setVerification(null))
+        .catch((cause) => {
+          setVerification({
+            status: 'error',
+            message: errorMessage(cause, 'This verification link is invalid or has expired.'),
+          });
+        });
+      return;
+    }
 
     const token = getAuthToken();
     if (token) {
@@ -255,6 +117,23 @@ export default function App() {
     else setUsage(null);
   }, [auth]);
 
+  function openAuth() {
+    setError('');
+    setResendMessage('');
+    setPending(null);
+    setVerification(null);
+    setView(DEFAULT_VIEW);
+    setScreen('auth');
+  }
+
+  function backToLanding() {
+    setError('');
+    setResendMessage('');
+    setPending(null);
+    setVerification(null);
+    setScreen('landing');
+  }
+
   function handleLogin(input: { emailOrUsername: string; password: string }) {
     setError('');
     login(input)
@@ -267,27 +146,56 @@ export default function App() {
         setView(DEFAULT_VIEW);
       })
       .catch((cause) => {
-        setError(cause instanceof Error ? cause.message : 'Unable to sign in.');
+        if (cause instanceof ApiError && (cause.code === 'EMAIL_NOT_VERIFIED' || cause.status === 403)) {
+          setPending({ email: input.emailOrUsername });
+          setResendMessage('');
+          return;
+        }
+        setError(errorMessage(cause, 'Unable to sign in.'));
       });
   }
 
   function handleRegister(input: { email: string; username: string; password: string }) {
     setError('');
     register(input)
-      .then(() =>
-        login({ emailOrUsername: input.username, password: input.password }),
-      )
-      .then(({ token }) => {
-        setAuthToken(token);
-        return getMe();
-      })
-      .then((user) => {
-        setAuth({ token: getAuthToken()!, user });
-        setView(DEFAULT_VIEW);
+      .then((result) => {
+        setPending({
+          email: result.email,
+          emailDelivered: result.emailDelivered,
+          devVerificationUrl: result.devVerificationUrl,
+        });
+        setResendMessage('');
       })
       .catch((cause) => {
-        setError(cause instanceof Error ? cause.message : 'Unable to create account.');
+        setError(errorMessage(cause, 'Unable to create account.'));
       });
+  }
+
+  function handleResend() {
+    if (!pending) return;
+    setResending(true);
+    setResendMessage('');
+    resendVerification(pending.email)
+      .then((result) => {
+        setPending((current) =>
+          current
+            ? {
+                ...current,
+                emailDelivered: result.emailDelivered,
+                devVerificationUrl: result.devVerificationUrl || current.devVerificationUrl,
+              }
+            : current,
+        );
+        setResendMessage(
+          result.devVerificationUrl
+            ? 'A new verification link was generated below.'
+            : 'If this account is unverified, a fresh verification link is on its way.',
+        );
+      })
+      .catch((cause) => {
+        setResendMessage(errorMessage(cause, 'Unable to resend the verification email.'));
+      })
+      .finally(() => setResending(false));
   }
 
   async function handleLogout() {
@@ -301,6 +209,9 @@ export default function App() {
     setAuth(null);
     setQuote(null);
     setView(DEFAULT_VIEW);
+    setPending(null);
+    setResendMessage('');
+    setScreen('landing');
   }
 
   async function handleCreateQuote(request: string, customerId: string) {
@@ -310,11 +221,11 @@ export default function App() {
       const result = await createQuote(request, customerId);
       setQuote(result.quote);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Unable to create the quote.';
-      if (message.includes('401')) {
+      if (cause instanceof ApiError && (cause.status === 401 || cause.code === 'EMAIL_NOT_VERIFIED')) {
         handleLogout();
+        return;
       }
-      setError(message);
+      setError(errorMessage(cause, 'Unable to create the quote.'));
     } finally {
       setLoading(false);
       refreshUsage();
@@ -329,24 +240,65 @@ export default function App() {
       const result = await approveQuote(quote.id, auth.user.username);
       setQuote(result.quote);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Unable to approve the quote.';
-      if (message.includes('401')) {
+      if (cause instanceof ApiError && (cause.status === 401 || cause.code === 'EMAIL_NOT_VERIFIED')) {
         handleLogout();
+        return;
       }
-      setError(message);
+      setError(errorMessage(cause, 'Unable to approve the quote.'));
     } finally {
       setApproving(false);
     }
   }
 
+  if (verification) {
+    return (
+      <VerificationResult
+        status={verification.status}
+        message={verification.message}
+        onBack={() => {
+          setVerification(null);
+          setView(DEFAULT_VIEW);
+          setScreen('auth');
+        }}
+      />
+    );
+  }
+
   if (!auth) {
+    if (pending) {
+      return (
+        <PendingVerification
+          email={pending.email}
+          emailDelivered={pending.emailDelivered}
+          devVerificationUrl={pending.devVerificationUrl}
+          resendMessage={resendMessage}
+          resending={resending}
+          onResend={handleResend}
+          onBack={() => {
+            setPending(null);
+            setResendMessage('');
+            setView(DEFAULT_VIEW);
+            setScreen('auth');
+          }}
+        />
+      );
+    }
+
+    if (screen === 'landing') {
+      return <LandingPage onStart={openAuth} apiMode={mode} />;
+    }
+
     return (
       <AuthScreen
         view={view}
-        onViewChange={setView}
+        onViewChange={(next) => {
+          setView(next);
+          setError('');
+        }}
         error={error}
         onLogin={handleLogin}
         onRegister={handleRegister}
+        onBack={backToLanding}
       />
     );
   }
@@ -354,7 +306,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="CRM Quoting Agent home">
+        <a className="brand" href="/" aria-label="CRM Quoting Agent home" onClick={(event) => { event.preventDefault(); backToLanding(); }}>
           <span className="brand-mark" aria-hidden="true">◇</span>
           <span>CRM Quoting Agent</span>
         </a>
@@ -369,7 +321,7 @@ export default function App() {
           <a href="https://ongunakay.com/case-studies/custom-crm-quoting-ai-agent" target="_blank" rel="noreferrer">
             Architecture case study ↗
           </a>
-          <div className="user-chip" title={auth.user.username}>
+          <div className="user-chip" title={auth.user.email}>
             <span className="avatar" aria-hidden="true">{initials(auth.user.username)}</span>
             <span className="name truncate">{auth.user.username}</span>
           </div>

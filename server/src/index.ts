@@ -1,8 +1,13 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setDefaultResultOrder } from 'node:dns';
 import { createApp } from './app.js';
 import { openDatabase } from './db/database.js';
 import { createLlmClient } from './llm.js';
+
+// Some container networks (Railway included) have broken IPv6 egress.
+// Prefer IPv4 addresses so outbound SMTP can connect.
+setDefaultResultOrder('ipv4first');
 
 for (const candidate of [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../.env')]) {
   if (existsSync(candidate)) process.loadEnvFile(candidate);

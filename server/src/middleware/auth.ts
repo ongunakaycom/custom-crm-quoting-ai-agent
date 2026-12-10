@@ -7,6 +7,7 @@ export interface AuthUser {
   id: string;
   email: string;
   username: string;
+  emailVerified: boolean;
 }
 
 interface AuthenticatedRequest extends Request {
@@ -32,6 +33,13 @@ export function requireAuth(db: DatabaseSync) {
     const user = findUserByToken(db, token);
     if (!user) {
       throw new HttpError(401, 'Unauthorized: Session expired or invalid token.');
+    }
+    if (!user.emailVerified) {
+      throw new HttpError(
+        403,
+        'Email verification required. Verify your email before using the demo.',
+        'EMAIL_NOT_VERIFIED',
+      );
     }
 
     asAuthRequest(request).user = user;

@@ -30,10 +30,35 @@ export interface AuthUser {
   id: string;
   username: string;
   email: string;
+  emailVerified?: boolean;
 }
 
-interface TokenResponse {
+export interface TokenResponse {
   token: string;
+}
+
+export interface RegisterResponse {
+  requiresVerification: true;
+  email: string;
+  emailDelivered: boolean;
+  devVerificationUrl?: string;
+}
+
+export interface ResendVerificationResponse {
+  ok: true;
+  emailDelivered: boolean;
+  devVerificationUrl?: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -48,18 +73,32 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     headers,
   });
 
-  const data = await response.json() as T & { error?: string };
-  if (!response.ok) {
-    throw new Error(data.error || `Request failed with status ${response.status}.`);
+  const raw = await response.text();
+  let data: (T & { error?: string; code?: string }) | { error?: string; code?: string } = {};
+  if (raw) {
+    try {
+      data = JSON.parse(raw) as T & { error?: string; code?: string };
+    } catch {
+      data = { error: raw };
+    }
   }
-  return data;
+
+  if (!response.ok) {
+    throw new ApiError(
+      data.error || `Request failed with status ${response.status}.`,
+      response.status,
+      data.code,
+    );
+  }
+
+  return data as T;
 }
 
 export function getHealth(): Promise<{ ok: boolean; mode: 'demo' | 'live-llm' }> {
   return request('/api/health');
 }
 
-export async function register(input: RegisterInput): Promise<TokenResponse> {
+export async function register(input: RegisterInput): Promise<RegisterResponse> {
   return request('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -70,6 +109,22 @@ export async function login(input: LoginInput): Promise<TokenResponse> {
   return request('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
+  });
+}
+
+export async function verifyEmail(token: string): Promise<TokenResponse> {
+  return request('/api/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  });
+}
+
+export async function resendVerification(
+  emailOrUsername: string,
+): Promise<ResendVerificationResponse> {
+  return request('/api/auth/resend-verification', {
+    method: 'POST',
+    body: JSON.stringify({ emailOrUsername }),
   });
 }
 

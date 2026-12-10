@@ -7,6 +7,7 @@ import { createApp } from '../src/app.js';
 import { openDatabase } from '../src/db/database.js';
 import { DemoLlmClient } from '../src/llm.js';
 import { DAILY_QUOTE_LIMIT } from '../src/middleware/quota.js';
+import { registerAndGetToken } from './test-helpers.js';
 
 let db: DatabaseSync;
 let server: Server;
@@ -29,25 +30,11 @@ afterEach(async () => {
 });
 
 async function tokenFor(username: string): Promise<string> {
-  const register = await fetch(`${baseUrl}/api/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: `${username}@demo.test`,
-      username,
-      password: `${username}-secret-1234`,
-    }),
+  return registerAndGetToken(baseUrl, {
+    email: `${username}@demo.test`,
+    username,
+    password: `${username}-secret-1234`,
   });
-  if (register.status === 201) {
-    return (await register.json() as { token: string }).token;
-  }
-  const login = await fetch(`${baseUrl}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ emailOrUsername: username, password: `${username}-secret-1234` }),
-  });
-  expect(login.status).toBe(200);
-  return (await login.json() as { token: string }).token;
 }
 
 async function createQuote(token: string): Promise<Response> {
