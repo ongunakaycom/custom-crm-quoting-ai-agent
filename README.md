@@ -233,20 +233,39 @@ npm test   # → 20 tests across auth, quote flow, quota, and tools
 
 ## 📦 Deployment
 
+Deploys are automated by GitHub Actions in `.github/workflows/ci.yml`:
+
+```
+push to main → test → build → deploy (Railway + Netlify)
+```
+
+The `deploy` job only runs on `push` to `main` and is gated by `needs: [test, build]`, so a failing test or build never reaches production. Pull requests run `test` and `build` only.
+
+Repository secrets required:
+
+| Secret | Purpose |
+| --- | --- |
+| `RAILWAY_API_TOKEN` | Railway workspace token (project `delightful-light`, environment `production`) |
+| `NETLIFY_AUTH_TOKEN` | Netlify personal access token |
+| `NETLIFY_SITE_ID` | `ed1e4f06-53ba-4ec1-96fb-329079254f61` (`custom-crm-quoting-frontend`) |
+
 ### Frontend — Netlify
 
-`netlify.toml` sets `base = "web"`, `publish = "dist"`, and `VITE_API_URL` to the Railway backend.
+CI builds the web workspace with `VITE_API_URL` set, then uploads the prebuilt bundle (`--no-build`):
 
 ```bash
-netlify deploy --build --prod --cwd web
+npm run build -w @custom-crm/web
+netlify deploy --prod --no-build --dir=web/dist --filter @custom-crm/web --site "$NETLIFY_SITE_ID"
 ```
+
+Manual fallback: `netlify deploy --build --prod --cwd web`.
 
 ### Backend — Railway
 
-The Dockerfile builds both workspaces for the web bundle, then runs only the API in production. SQLite persists on the `/app/data` volume.
+The Dockerfile builds both workspaces for the web bundle, then runs only the API in production. SQLite persists on the `/app/data` volume. CI deploys with:
 
 ```bash
-railway up --ci -s delightful-light -e production
+railway up --ci --project 8025b8d6-908a-4938-84d6-b2b76b41ffb7 --environment production --service delightful-light
 ```
 
 Set the environment variables from the sections above in the Railway service before deploying. `APP_BASE_URL` must point at the Netlify URL so verification links resolve correctly.
