@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { countQuotesSince, findQuote } from './db/repository.js';
 import { AgentError, HttpError } from './errors.js';
 import { authRoutes } from './auth/routes.js';
-import { getAuthUser, requireAuth } from './middleware/auth.js';
+import { getAuthUser, requireAuth, requireVerifiedApiAccess } from './middleware/auth.js';
 import { requireDailyQuoteQuota, DAILY_QUOTE_LIMIT, istanbulDayStartIso, istanbulNextDayStartIso } from './middleware/quota.js';
 import { approveQuote, createQuote } from './quote-service.js';
 import type { LlmClient } from './types.js';
@@ -75,6 +75,10 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
   app.use('/api/auth/resend-verification', registrationRateLimit);
   app.use('/api/auth/verify-email', loginRateLimit);
   app.use('/api/auth/login', loginRateLimit);
+
+  // Default-deny: every /api route needs a verified session unless it is
+  // explicitly allow-listed above (health, register, verify, resend, login).
+  app.use('/api', requireVerifiedApiAccess(db));
 
   app.get('/api/health', async (_request, response, next) => {
     try {

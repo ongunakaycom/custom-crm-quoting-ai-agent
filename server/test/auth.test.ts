@@ -218,4 +218,74 @@ describe('auth', () => {
     });
     expect(meAgain.status).toBe(401);
   });
+
+  it('blocks anonymous access to every protected API route', async () => {
+    const calls: Array<{ method: string; path: string }> = [
+      { method: 'GET', path: '/api/usage' },
+      { method: 'POST', path: '/api/quotes' },
+      { method: 'GET', path: '/api/quotes/unknown-quote' },
+      { method: 'POST', path: '/api/quotes/unknown-quote/approve' },
+      { method: 'GET', path: '/api/auth/me' },
+      { method: 'POST', path: '/api/auth/logout' },
+      { method: 'GET', path: '/api/does-not-exist' },
+    ];
+
+    for (const call of calls) {
+      const response = await fetch(`${baseUrl}${call.path}`, {
+        method: call.method,
+        headers: { 'Content-Type': 'application/json' },
+        body: call.method === 'POST' ? '{}' : undefined,
+      });
+      expect(response.status, `${call.method} ${call.path}`).toBe(401);
+    }
+
+    // An anonymous POST must not create a quote.
+    const quotes = db.prepare('SELECT COUNT(*) AS count FROM quotes').get() as { count: number };
+    expect(quotes.count).toBe(0);
+  });
+
+  it('blocks unverified sessions from the API, including every POST', async () => {
+    await register();
+    const user = db.prepare('SELECT id FROM users WHERE email = ?').get(credentials.email) as {
+      id: string;
+    };
+
+    // Simulate a session that exists for an account whose email is not verified.
+    const token = `unverified-${crypto.randomUUID()}`;
+    db.prepare(
+      'INSERT INTO sessions (id, user_id, token, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+    ).run(
+      crypto.randomUUID(),
+      user.id,
+      token,
+      new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      new Date().toISOString(),
+    );
+
+    const calls: Array<{ method: string; path: string }> = [
+      { method: 'GET', path: '/api/usage' },
+      { method: 'POST', path: '/api/quotes' },
+      { method: 'GET', path: '/api/quotes/unknown-quote' },
+      { method: 'POST', path: '/api/quotes/unknown-quote/approve' },
+      { method: 'GET', path: '/api/auth/me' },
+      { method: 'POST', path: '/api/auth/logout' },
+    ];
+
+    for (const call of calls) {
+      const response = await fetch(`${baseUrl}${call.path}`, {
+        method: call.method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: call.method === 'POST' ? '{"request":"Quote 10 seats for Acme."}' : undefined,
+      });
+      expect(response.status, `${call.method} ${call.path}`).toBe(403);
+      expect((await response.json() as { code?: string }).code).toBe('EMAIL_NOT_VERIFIED');
+    }
+
+    // The unverified session could not reach the quote handler.
+    const quotes = db.prepare('SELECT COUNT(*) AS count FROM quotes').get() as { count: number };
+    expect(quotes.count).toBe(0);
+  });
 });
