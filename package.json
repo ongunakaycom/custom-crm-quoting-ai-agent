@@ -18,6 +18,6 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "concurrently": "^9.2.0"
+    "concurrently": "^10.1.0"
   }
 }
