@@ -17,4 +17,4 @@ COPY --from=build /app/server/dist ./server/dist
 COPY --from=build /app/web/dist ./web/dist
 RUN mkdir -p /app/data
 EXPOSE 3000
-CMD ["npm", "start"]
+CMD ["node", "server/dist/index.js"]

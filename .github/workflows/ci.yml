@@ -89,3 +89,23 @@ jobs:
           --filter @custom-crm/web
           --site ${{ secrets.NETLIFY_SITE_ID }}
           --message "ci deploy ${{ github.sha }}"
+
+      - name: Verify live deployments (smoke test)
+        run: |
+          echo "Checking Railway backend health..."
+          for i in $(seq 1 12); do
+            if curl --fail --silent --show-error https://delightful-light-production-786b47ba.up.railway.app/api/health; then
+              echo ""
+              echo "Backend healthcheck passed on attempt $i."
+              break
+            fi
+            if [ "$i" -eq 12 ]; then
+              echo "Backend healthcheck failed after 12 attempts."
+              exit 1
+            fi
+            echo "Attempt $i failed; retrying in 5s..."
+            sleep 5
+          done
+
+          echo "Checking Netlify frontend..."
+          curl --fail --silent --show-error --output /dev/null --write-out "Frontend HTTP %{http_code}\n" https://custom-crm-quoting-frontend.netlify.app
