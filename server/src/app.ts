@@ -56,6 +56,16 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
     max: 30,
     message: 'Too many sign-in attempts. Please try again later.',
   });
+  const generalApiRateLimit = rateLimit({
+    windowMs: 60 * 1000,
+    max: 120,
+    message: 'Too many requests, please try again later.',
+  });
+  const spaRateLimit = rateLimit({
+    windowMs: 60 * 1000,
+    max: 120,
+    message: 'Too many requests, please try again later.',
+  });
   app.use(helmet());
   app.use(
     cors({
@@ -73,7 +83,6 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
   app.use('/api/quotes/:id/approve', approvalRateLimit);
   app.use('/api/auth/register', registrationRateLimit);
   app.use('/api/auth/resend-verification', registrationRateLimit);
-  app.use('/api/auth/verify-email', loginRateLimit);
   app.use('/api/auth/login', loginRateLimit);
 
   // Default-deny: every /api route needs a verified session unless it is
@@ -95,7 +104,7 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
 
   app.use('/api/auth', authRoutes(db));
 
-  app.get('/api/usage', requireAuth(db), (request, response) => {
+  app.get('/api/usage', generalApiRateLimit, requireAuth(db), (request, response) => {
     const user = getAuthUser(request);
     if (!user) throw new HttpError(401, 'Unauthorized: Missing or invalid token.');
     const used = countQuotesSince(db, user.id, istanbulDayStartIso());
@@ -152,7 +161,7 @@ export function createApp(db: DatabaseSync, llm: LlmClient) {
   const webIndex = fileURLToPath(new URL('../../web/dist/index.html', import.meta.url));
   if (existsSync(webIndex)) {
     app.use(express.static(webDirectory));
-    app.get('/*splat', (_request, response) => response.sendFile(webIndex));
+    app.get('/*splat', spaRateLimit, (_request, response) => response.sendFile(webIndex));
   }
 
   app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
