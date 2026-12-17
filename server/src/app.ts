@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
 import { countQuotesSince, findQuote } from './db/repository.js';
 import { AgentError, HttpError } from './errors.js';
