@@ -16,7 +16,7 @@
   <a href="https://github.com/ongunakaycom/custom-crm-quoting-ai-agent/blob/main/LICENSE">
     <img src="https://img.shields.io/github/license/ongunakaycom/custom-crm-quoting-ai-agent" alt="License" />
   </a>
-  <img src="https://img.shields.io/badge/Node.js-24-green?logo=node.js" alt="Node.js 24" />
+  <img src="https://img.shields.io/badge/Node.js-26-green?logo=node.js" alt="Node.js 26" />
   <img src="https://img.shields.io/badge/TypeScript-Strict-3178c6?logo=typescript&logoColor=white" alt="TypeScript Strict" />
   <img src="https://img.shields.io/badge/Railway-Backend-2e0854?logo=railway" alt="Railway Backend" />
 </p>
@@ -98,6 +98,7 @@ flowchart LR
 - **Single-use tokens.** Tokens expire after 24 hours, are cleared on success, and rotate on resend.
 - **Rate limiting.** 30 quote requests/min, 20 approvals/min, 10 registration/resend requests per 15 min, 30 login/verify requests per 15 min. `trust proxy` is enabled so Railway forwards the real client IP.
 - **Transport & headers.** Helmet security headers, CORS allow-listing, JSON body limits, and scrypt password hashing.
+- **Enterprise repository governance.** `main` is protected by a GitHub branch ruleset (PR-only merges, `CODEOWNERS` review, and required `test`, `build`, and CodeQL status checks), alongside CodeQL static analysis, grouped Dependabot updates, secret scanning push protection, and Private Vulnerability Reporting (`SECURITY.md` / `info@ongunakay.com`).
 
 ---
 
@@ -105,13 +106,13 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| **Runtime** | Node.js 24 (`node:sqlite` built-in, no native DB dependency) |
+| **Runtime** | Node.js 26 (`node:sqlite` built-in, no native DB dependency) |
 | **Language** | TypeScript (strict) |
 | **Backend** | Express 5, express-rate-limit, helmet, nodemailer |
 | **LLM** | Google Gemini via the OpenAI-compatible endpoint |
 | **Email** | Gmail API (OAuth2), SMTP, or Resend — selected by configuration |
 | **Frontend** | React 19, Vite, Tailwind CSS 4 |
-| **Infrastructure** | Docker, GitHub Actions CI, Railway (persistent SQLite volume), Netlify |
+| **Infrastructure** | Docker (`node:26-slim`), GitHub Actions CI, Railway (persistent SQLite volume), Netlify |
 
 ---
 
@@ -119,7 +120,7 @@ flowchart LR
 
 ### Prerequisites
 
-- Node.js **24+** (uses `node:sqlite`)
+- Node.js **24+** (26 recommended, uses `node:sqlite`)
 - npm 10+
 
 ### Run
@@ -145,7 +146,7 @@ Then open the landing page, press **Test the system**, register, verify, and try
 
 ```bash
 npm run build   # API + web production builds
-npm test        # 20 Vitest tests
+npm test        # 22 Vitest tests (4 test files)
 ```
 
 ---
@@ -217,7 +218,7 @@ node server/scripts/google-oauth.mjs
 ## 🧪 Test coverage
 
 ```bash
-npm test   # → 20 tests across auth, quote flow, quota, and tools
+npm test   # → 22 tests (4 test files) across auth, quote flow, quota, and tools
 ```
 
 - Unverified registration issues no session
@@ -291,8 +292,18 @@ custom-crm-quoting-ai-agent/
 │     ├─ components/      # landing, auth, quote form/preview, trace
 │     ├─ api.ts           # typed API client
 │     └─ App.tsx          # landing → auth → verification → dashboard
+├─ .github/
+│  ├─ workflows/
+│  │  ├─ ci.yml           # test, build, Railway + Netlify deploy
+│  │  └─ codeql.yml       # CodeQL static analysis
+│  ├─ ISSUE_TEMPLATE/     # bug report template & config
+│  ├─ CODEOWNERS          # required owner review
+│  ├─ PULL_REQUEST_TEMPLATE.md
+│  └─ dependabot.yml      # grouped weekly dependency updates
 ├─ Dockerfile
+├─ docker-compose.yml
 ├─ netlify.toml
+├─ SECURITY.md
 └─ .env.example
 ```
 
