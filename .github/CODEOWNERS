@@ -1,0 +1,9 @@
+# Default owner for all files and directories
+* @ongunakaycom
+
+# Governance, CI/CD, and security files
+/.github/ @ongunakaycom
+/SECURITY.md @ongunakaycom
+/netlify.toml @ongunakaycom
+/docker-compose.yml @ongunakaycom
+/Dockerfile @ongunakaycom

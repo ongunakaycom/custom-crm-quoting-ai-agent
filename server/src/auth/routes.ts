@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import type { DatabaseSync } from 'node:sqlite';
 import { HttpError } from '../errors.js';
 import { extractToken, getAuthUser, requireAuth } from '../middleware/auth.js';
@@ -11,7 +12,16 @@ import {
   verifyEmailToken,
 } from './service.js';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Validates email syntax in linear time without backtracking regexes. */
+function isValidEmail(value: string): boolean {
+  if (value.length > 254 || /\s/.test(value)) return false;
+  const atIndex = value.indexOf('@');
+  if (atIndex <= 0 || atIndex !== value.lastIndexOf('@')) return false;
+  const domain = value.slice(atIndex + 1);
+  if (domain.includes('..') || domain.endsWith('.')) return false;
+  const dotIndex = domain.indexOf('.');
+  return dotIndex > 0 && dotIndex < domain.length - 1;
+}
 
 function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
@@ -33,11 +43,21 @@ async function deliverVerification(
 
 export function authRoutes(db: DatabaseSync) {
   const router = Router();
+  const verifyEmailRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    message: 'Too many verification attempts. Please try again later.',
+  });
+  const sessionRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    message: 'Too many session requests. Please try again later.',
+  });
 
   router.post('/register', async (request, response, next) => {
     try {
       const { email, username, password } = request.body ?? {};
-      if (typeof email !== 'string' || !EMAIL_PATTERN.test(email)) {
+      if (typeof email !== 'string' || !isValidEmail(email.trim())) {
         throw new HttpError(400, 'A valid email is required.');
       }
       if (
@@ -84,7 +104,7 @@ export function authRoutes(db: DatabaseSync) {
     }
   });
 
-  router.post('/verify-email', async (request, response, next) => {
+  router.post('/verify-email', verifyEmailRateLimit, async (request, response, next) => {
     try {
       const { token } = request.body ?? {};
       if (typeof token !== 'string' || token.trim().length === 0) {
@@ -183,13 +203,13 @@ export function authRoutes(db: DatabaseSync) {
     }
   });
 
-  router.post('/logout', requireAuth(db), (request, response) => {
+  router.post('/logout', sessionRateLimit, requireAuth(db), (request, response) => {
     const token = extractToken(request);
     if (token) revokeSession(db, token);
     response.json({ ok: true });
   });
 
-  router.get('/me', requireAuth(db), (request, response) => {
+  router.get('/me', sessionRateLimit, requireAuth(db), (request, response) => {
     response.json({ user: getAuthUser(request) });
   });
 
